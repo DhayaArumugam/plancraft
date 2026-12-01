@@ -1,0 +1,420 @@
+{
+  "info": {
+    "_postman_id": "9f8e7d6c-5b4a-4321-8765-abcdef123456",
+    "name": "PlanCraft Full-Stack API",
+    "description": "End-to-end API test suite for PlanCraft (Health, Auth, Templates, Projects, FloorPlans, and Version History).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Service is healthy', function () { pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('healthy'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.environment.set('testEmail', `architect_${ts}@plancraft.app`);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns user and token', function () { pm.expect(body.success).to.eql(true); pm.expect(body.data.token).to.be.a('string'); });",
+                  "pm.environment.set('token', body.data.token);",
+                  "pm.environment.set('userId', body.data.user.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Architect\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('token', body.data.token);",
+                  "pm.test('Token present', function () { pm.expect(body.data.token).to.be.a('string'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User (Me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Matches userId', function () { pm.expect(body.data.user.id).to.eql(pm.environment.get('userId')); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Update User Preferences",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Unit updated to ft', function () { pm.expect(body.data.user.preferences.defaultUnit).to.eql('ft'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preferences\": {\n    \"defaultUnit\": \"ft\",\n    \"gridSize\": 50\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Templates",
+      "item": [
+        {
+          "name": "List Architectural Templates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Templates returned', function () { pm.expect(body.data.templates.length).to.be.above(0); });",
+                  "pm.environment.set('templateId', body.data.templates[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/templates"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "item": [
+        {
+          "name": "Create Project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('projectId', body.data.project.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Loft Plan\",\n  \"description\": \"Created via Postman automated suite\",\n  \"unit\": \"m\",\n  \"templateId\": \"{{templateId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects"
+          }
+        },
+        {
+          "name": "List Projects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Project list includes created project', function () { pm.expect(body.data.projects.length).to.be.above(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/projects"
+          }
+        },
+        {
+          "name": "Get Project by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Update Project Metadata",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Name updated', function () { pm.expect(body.data.project.name).to.eql('Postman Loft Plan v2'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Loft Plan v2\",\n  \"status\": \"in_progress\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "FloorPlans & Versions",
+      "item": [
+        {
+          "name": "Get FloorPlan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Has walls and rooms arrays', function () { pm.expect(body.data.floorPlan.walls).to.be.an('array'); pm.expect(body.data.floorPlan.rooms).to.be.an('array'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/floorplans/{{projectId}}"
+          }
+        },
+        {
+          "name": "Save FloorPlan + Snapshot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Version created', function () { pm.expect(body.data.version.id).to.be.a('string'); });",
+                  "pm.environment.set('versionId', body.data.version.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"levelName\": \"Ground Floor\",\n  \"settings\": {\n    \"unit\": \"m\",\n    \"gridSize\": 25,\n    \"snapToGrid\": true,\n    \"snapToEndpoints\": true,\n    \"showGrid\": true,\n    \"showDimensions\": true,\n    \"showAreaLabels\": true,\n    \"canvasWidth\": 2400,\n    \"canvasHeight\": 1600\n  },\n  \"walls\": [\n    { \"id\": \"w_1\", \"x1\": 100, \"y1\": 100, \"x2\": 700, \"y2\": 100, \"thickness\": 20, \"height\": 280, \"color\": \"#1e293b\" },\n    { \"id\": \"w_2\", \"x1\": 700, \"y1\": 100, \"x2\": 700, \"y2\": 500, \"thickness\": 20, \"height\": 280, \"color\": \"#1e293b\" },\n    { \"id\": \"w_3\", \"x1\": 700, \"y1\": 500, \"x2\": 100, \"y2\": 500, \"thickness\": 20, \"height\": 280, \"color\": \"#1e293b\" },\n    { \"id\": \"w_4\", \"x1\": 100, \"y1\": 500, \"x2\": 100, \"y2\": 100, \"thickness\": 20, \"height\": 280, \"color\": \"#1e293b\" }\n  ],\n  \"rooms\": [\n    { \"id\": \"r_1\", \"name\": \"Main Studio\", \"category\": \"living\", \"x\": 100, \"y\": 100, \"width\": 600, \"height\": 400, \"fill\": \"#e0f2fe\" }\n  ],\n  \"doors\": [\n    { \"id\": \"d_1\", \"wallId\": \"w_1\", \"x\": 250, \"y\": 100, \"width\": 90, \"angle\": 0, \"swing\": \"left-in\" }\n  ],\n  \"windows\": [\n    { \"id\": \"win_1\", \"wallId\": \"w_3\", \"x\": 400, \"y\": 500, \"width\": 140, \"thickness\": 20, \"angle\": 0 }\n  ],\n  \"furniture\": [\n    { \"id\": \"f_1\", \"kind\": \"sofa-3seat\", \"label\": \"Sofa\", \"category\": \"living\", \"x\": 350, \"y\": 300, \"width\": 220, \"depth\": 90, \"rotation\": 0, \"color\": \"#64748b\" }\n  ],\n  \"annotations\": [],\n  \"measurements\": [],\n  \"createVersion\": true,\n  \"versionLabel\": \"Postman Snapshot v2\"\n}"
+            },
+            "url": "{{baseUrl}}/api/floorplans/{{projectId}}"
+          }
+        },
+        {
+          "name": "List Versions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Versions exist', function () { pm.expect(body.data.versions.length).to.be.above(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/floorplans/{{projectId}}/versions"
+          }
+        },
+        {
+          "name": "Restore Version",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versionId\": \"{{versionId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/floorplans/{{projectId}}/versions"
+          }
+        },
+        {
+          "name": "Delete Project (Cleanup)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    }
+  ]
+}
